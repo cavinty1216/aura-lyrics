@@ -277,12 +277,22 @@
     audioUrl: null,
     micOn: false,
     demoTime: 0,
+    demoBase: 0,
+    demoAnchorPerf: 0,
     demoRunning: true,
     lyrics: [],
     lyricsSource: 'demo',   // demo | lrc | none
     loopLen: DEMO_LOOP,
     activeIdx: -2
   };
+
+  /* demo clock is anchored to performance.now() so it stays accurate even
+     when the frame rate drops */
+  function demoSetTime(t, perfMs) {
+    P.demoBase = t;
+    P.demoAnchorPerf = perfMs === undefined ? performance.now() : perfMs;
+    P.demoTime = t;
+  }
 
   const audio = new Audio();
   audio.preload = 'auto';
@@ -372,6 +382,7 @@
     P.lyrics = entries || [];
     P.lyricsSource = source;
     P.loopLen = computeLoopLen();
+    if (!P.hasAudio && P.demoTime >= P.loopLen) demoSetTime(P.demoTime % (P.loopLen || 1));
     P.activeIdx = -2;
     layoutCache.clear();
     lyricsEl.classList.toggle('empty', P.lyrics.length === 0);
@@ -709,6 +720,8 @@
       }
     } else {
       P.demoRunning = !P.demoRunning;
+      if (P.demoRunning) { P.demoAnchorPerf = performance.now(); P.demoBase = P.demoTime; }
+      else { P.demoBase = P.demoTime; }
     }
     updateTransportUI();
   }
@@ -719,7 +732,7 @@
       const d = duration();
       if (d > 0) audio.currentTime = f * d;
     } else {
-      P.demoTime = f * P.loopLen;
+      demoSetTime(f * P.loopLen);
     }
   }
 
@@ -751,7 +764,7 @@
     P.hasAudio = false;
     P.audioName = '';
     if (P.audioUrl) { URL.revokeObjectURL(P.audioUrl); P.audioUrl = null; }
-    P.demoTime = 0;
+    demoSetTime(0);
     P.demoRunning = true;
     setLyrics(parseLRC(DEMO_SYNCED), 'demo');
     updateTransportUI();
@@ -981,10 +994,17 @@
     lastPerf = perf;
     const tReal = perf / 1000;
 
-    /* 1. demo clock */
-    if (!P.hasAudio && P.demoRunning) {
-      P.demoTime += dt;
-      if (P.demoTime >= P.loopLen) P.demoTime = P.demoTime % P.loopLen;
+    /* 1. demo clock (anchored to wall time, independent of frame rate) */
+    if (!P.hasAudio) {
+      if (P.demoRunning) {
+        P.demoTime = P.demoBase + (perf - P.demoAnchorPerf) / 1000;
+      }
+      const L = P.loopLen || 1;
+      if (P.demoTime >= L) {
+        P.demoTime = P.demoTime % L;
+        P.demoBase = P.demoTime;
+        P.demoAnchorPerf = perf;
+      }
     }
 
     /* 2. beat energy (mic > audio) */
@@ -1413,6 +1433,7 @@
     // initial demo lyrics — plays right away, no setup needed
     setLyrics(parseLRC(DEMO_SYNCED), 'demo');
     updateTransportUI();
+    demoSetTime(0);
 
     resizeCanvas();
     wire();
