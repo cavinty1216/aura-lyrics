@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Aura Lyrics — 발광 가사 · 테두리 조명</title>
+<meta name="description" content="순수 블랙 화면 위에 흐르는 발광 가사와 테두리 앰비언트 림 라이트. 완전 무료·광고 없음.">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Aura Lyrics">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Crect x='6' y='6' width='52' height='52' rx='10' fill='none' stroke='%23ff3ea5' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='9' fill='%23ff86d9'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="ui-hidden">
+
+<!-- Constellation canvas (Verci style) -->
+<canvas id="constellation" aria-hidden="true"></canvas>
+
+<!-- Kinetic typography lyrics (Verci style) -->
+<section id="lyrics" aria-live="polite">
+  <div id="lyricCur" class="lyric-cur"></div>
+  <div id="lyricNext" class="lyric-next"></div>
+  <div id="lyricEmpty" class="lyric-empty" hidden>가사를 불러와 주세요<small>아래 가사 버튼에서 검색하거나 붙여넣기</small></div>
+</section>
+
+<!-- Minimal date + clock, top center -->
+<header id="clock" class="clock" aria-label="날짜와 시계">
+  <div id="clockDate" class="clock-date">—</div>
+  <div id="clockTime" class="clock-time">--:--</div>
+</header>
+
+<!-- Lumn rim light -->
+<div id="rim" class="rim" aria-hidden="true">
+  <div class="rim-bloom rim-bloom-t"></div>
+  <div class="rim-bloom rim-bloom-b"></div>
+  <div class="rim-bloom rim-bloom-l"></div>
+  <div class="rim-bloom rim-bloom-r"></div>
+  <div class="rim-ring"></div>
+  <div class="rim-inset"></div>
+</div>
+
+<div id="hint" class="hint" aria-hidden="true">화면을 탭하면 설정이 열려요</div>
+<div id="toast" class="toast glass" role="status" aria-live="polite"></div>
+
+<!-- Floating mini control dock (Liquid Glass) -->
+<div id="dock" class="dock glass ui" role="toolbar" aria-label="컨트롤">
+  <div class="dock-row">
+    <button id="btnPlay" class="gbtn icon" type="button" aria-label="일시정지" title="재생 / 일시정지">
+      <svg id="icPause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg>
+      <svg id="icPlay" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M8 5.2v13.6L19 12z"/></svg>
+    </button>
+
+    <div class="seg" id="styleSeg" role="group" aria-label="가사 스타일">
+      <span class="seg-thumb" aria-hidden="true"></span>
+      <button class="seg-btn active" type="button" data-style="typo" aria-pressed="true">타이포</button>
+      <button class="seg-btn" type="button" data-style="constellation" aria-pressed="false">별자리</button>
+    </div>
+
+    <button id="btnLyrics" class="gbtn" type="button" title="가사 · 음원 가져오기" aria-label="가사 · 음원 가져오기">
+      <svg viewBox="0 0 24 24" aria-hidden="true" class="stroke"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>
+      <span class="lbl">가사</span>
+    </button>
+    <button id="btnDrawer" class="gbtn" type="button" title="설정" aria-label="설정">
+      <svg viewBox="0 0 24 24" aria-hidden="true" class="stroke"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.08A1.7 1.7 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51.88z"/></svg>
+      <span class="lbl">설정</span>
+    </button>
+  </div>
+  <div class="dock-seek">
+    <span id="tcur" class="tlabel">0:00</span>
+    <input id="seek" class="range" type="range" min="0" max="1000" value="0" step="1" aria-label="재생 위치">
+    <span id="tdur" class="tlabel">0:29</span>
+  </div>
+</div>
+
+<!-- Settings drawer (Liquid Glass) -->
+<aside id="drawer" class="drawer glass ui" hidden aria-label="설정">
+  <header class="drawer-head">
+    <h2>설정</h2>
+    <button id="drawerClose" class="gbtn icon small" type="button" aria-label="설정 닫기">
+      <svg viewBox="0 0 24 24" aria-hidden="true" class="stroke"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </header>
+  <div class="drawer-body">
+
+    <section class="sec">
+      <h3>테두리 조명 <span>Lumn Rim</span></h3>
+      <div class="chips" id="chips" role="radiogroup" aria-label="조명 색상"></div>
+      <div class="chip-name" id="chipName">Neon Rose</div>
+      <label class="slider-row"><span>밝기</span><input id="sIntensity" class="range" type="range" min="0" max="100" value="80" step="1"><output id="oIntensity">80</output></label>
+      <label class="slider-row"><span>두께</span><input id="sThickness" class="range" type="range" min="0" max="100" value="46" step="1"><output id="oThickness">46</output></label>
+      <div class="toggle-row"><span>숨쉬는 펄스</span><button class="toggle" id="tBreath" type="button" role="switch" aria-checked="true" aria-label="숨쉬는 펄스"></button></div>
+    </section>
+
+    <section class="sec">
+      <h3>시계</h3>
+      <div class="toggle-row"><span>시계 표시</span><button class="toggle" id="tClock" type="button" role="switch" aria-checked="true" aria-label="시계 표시"></button></div>
+      <div class="toggle-row"><span>24시간제</span><button class="toggle" id="tClock24" type="button" role="switch" aria-checked="false" aria-label="24시간제"></button></div>
+    </section>
+
+    <section class="sec">
+      <h3>리듬 · 비트 <span>Beat Sync</span></h3>
+      <div class="toggle-row"><span>자동 펄스 (BPM)</span><button class="toggle" id="tBpm" type="button" role="switch" aria-checked="false" aria-label="자동 펄스"></button></div>
+      <label class="slider-row"><span>템포</span><input id="sBpm" class="range" type="range" min="60" max="180" value="96" step="1"><output id="oBpm">96</output></label>
+      <div class="btn-row">
+        <button id="btnTap" class="gbtn tap" type="button">TAP 템포</button>
+        <div class="beat-dots" id="beatDots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      </div>
+      <button id="btnMic" class="gbtn wide" type="button" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="stroke"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg>
+        <span id="micLabel">마이크 비트 반응</span>
+      </button>
+      <p class="note">유튜브 뮤직은 브라우저 보안상 직접 연동(재생 감지·자동 곡 인식)이 안 돼요. 마이크를 켜거나 자동 펄스·TAP으로 비트를 맞춰 보세요.</p>
+      <p class="note warn" id="micWarn" hidden>마이크를 켜면 유튜브 뮤직 소리가 줄거나 음질이 약간 떨어질 수 있어요. 음질이 중요하면 마이크를 끄고 자동 펄스·TAP을 쓰세요.</p>
+    </section>
+
+    <section class="sec">
+      <h3>가사 싱크 <span>Sync Offset</span></h3>
+      <div class="offset-row">
+        <button id="offMinus" class="gbtn" type="button" aria-label="싱크 0.5초 앞당기기">−0.5s</button>
+        <output id="offVal" aria-live="polite">0.0s</output>
+        <button id="offPlus" class="gbtn" type="button" aria-label="싱크 0.5초 늦추기">+0.5s</button>
+        <button id="offReset" class="gbtn ghost" type="button">초기화</button>
+      </div>
+      <p class="note">가사가 노래보다 늦게 나오면 +, 빠르면 − 로 0.5초씩 맞춰 보세요.</p>
+    </section>
+
+    <section class="sec">
+      <h3>화면</h3>
+      <div class="btn-row">
+        <button id="btnWake" class="gbtn wide" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="stroke"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10 18.5h4"/></svg>
+          <span id="wakeLabel">화면 꺼짐 방지</span>
+        </button>
+        <button id="btnFull" class="gbtn wide" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="stroke"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+          전체화면
+        </button>
+      </div>
+      <button id="btnDemo" class="gbtn wide ghost" type="button">데모로 되돌리기</button>
+    </section>
+
+  </div>
+</aside>
+
+<!-- Lyrics / audio modal (Liquid Glass) -->
+<div id="modal" class="overlay ui" hidden>
+  <div class="modal glass" role="dialog" aria-modal="true" aria-label="가사 · 음원 가져오기">
+    <header class="modal-head">
+      <h2>가사 · 음원</h2>
+      <button id="modalClose" class="gbtn icon small" type="button" aria-label="닫기">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="stroke"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </header>
+    <div class="modal-body">
+
+      <section>
+        <h3>LRCLIB에서 싱크 가사 찾기 <span>무료 · 외부 가입 없음</span></h3>
+        <div class="field-row">
+          <input id="qTrack" class="input" type="search" placeholder="곡명 (예: Self Love)" autocomplete="off" enterkeyhint="search">
+          <input id="qArtist" class="input" type="search" placeholder="아티스트 (선택)" autocomplete="off" enterkeyhint="search">
+          <button id="btnSearch" class="gbtn primary" type="button">찾기</button>
+        </div>
+        <div id="searchStatus" class="status" aria-live="polite"></div>
+        <ul id="results" class="results"></ul>
+      </section>
+
+      <section>
+        <h3>직접 붙여넣기 <span>.lrc 타임스탬프 또는 일반 가사</span></h3>
+        <textarea id="lrcText" class="input" placeholder="[00:12.34] She's a long…&#10;타임스탬프가 없으면 4초 간격으로 자동 배분돼요."></textarea>
+        <div class="field-row">
+          <label class="gbtn file">.lrc 파일 열기<input id="lrcFile" type="file" accept=".lrc,.txt,text/plain" hidden></label>
+          <button id="btnApplyPaste" class="gbtn primary" type="button">가사 적용</button>
+        </div>
+      </section>
+
+      <section>
+        <h3>오디오 파일 <span>mp3 · m4a · wav · flac → 비트 반응 + 자동 싱크</span></h3>
+        <label class="gbtn wide file">
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="stroke"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/></svg>
+          오디오 파일 선택
+          <input id="audioFile" type="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg" hidden>
+        </label>
+        <div id="audioName" class="status">아직 오디오가 없어요 · 데모 루프가 흐르고 있어요</div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- SVG refraction filter (Chromium only, applied via html.refract CSS) -->
+<svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <filter id="lgRefract" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.009 0.014" numOctaves="2" seed="11" result="noise"/>
+      <feGaussianBlur in="noise" stdDeviation="1.4" result="soft"/>
+      <feDisplacementMap in="SourceGraphic" in2="soft" scale="14" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+</svg>
+
+<noscript><div class="noscript">Aura Lyrics는 JavaScript가 켜져 있어야 보여요.</div></noscript>
+<script src="app.js"></script>
+</body>
+</html>
