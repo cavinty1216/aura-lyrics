@@ -685,9 +685,15 @@
   let lastSeekFill = -1, lastTCur = '', lastTDur = '';
   function updateTransportUI() {
     const playing = isPlaying();
-    icPause.hidden = !playing;
-    icPlay.hidden = playing;
+    // SVGElement has no reflected `hidden` property, so assigning `.hidden` only
+    // created a JS expando and never changed the attribute/display. Toggle the
+    // attribute (and a class on the button for the paused styling) explicitly.
+    icPause.toggleAttribute('hidden', !playing);
+    icPlay.toggleAttribute('hidden', playing);
+    btnPlay.classList.toggle('is-paused', !playing);
+    btnPlay.dataset.state = playing ? 'playing' : 'paused';
     btnPlay.setAttribute('aria-label', playing ? '일시정지' : '재생');
+    btnPlay.title = playing ? '일시정지' : '재생';
     updateAudioLabel();
     // duration label
     const d = duration();
@@ -1091,7 +1097,7 @@
     if (P.hasAudio && audio.paused !== undefined) {
       // keep play icon fresh (autoplay/ended events)
       const playing = isPlaying();
-      if (icPause.hidden === playing) updateTransportUI();
+      if (btnPlay.classList.contains('is-paused') === playing) updateTransportUI();
     }
   }
   let seekDragging = false;

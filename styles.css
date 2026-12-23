@@ -380,6 +380,8 @@ html.refract .glass{
     opacity .25s ease;
   user-select: none;
   -webkit-user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 .gbtn:hover{
   background:
@@ -408,6 +410,33 @@ html.refract .glass{
   stroke-linejoin: round;
 }
 #icPause, #icPlay{ fill: currentColor; }
+
+/* Play / Pause: clear icon swap + unmistakable paused state */
+#btnPlay{
+  position: relative;
+  z-index: 2;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+#btnPlay svg{
+  width: 19px;
+  height: 19px;
+  filter: drop-shadow(0 0 5px rgba(255, 255, 255, .28));
+  transition: transform .22s var(--ease-spring), filter .22s ease;
+}
+#btnPlay #icPlay{ transform: scale(1.18); margin-left: 2px; }
+#btnPlay.is-paused{
+  color: #fff;
+  border-color: rgba(var(--r3), .82);
+  background:
+    radial-gradient(circle at 50% 35%, rgba(var(--r1), .60), rgba(var(--r2), .32) 72%),
+    rgba(255, 255, 255, .05);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .58),
+    0 0 0 2px rgba(var(--r1), .48),
+    0 0 22px rgba(var(--r1), .62);
+}
+#btnPlay.is-paused svg{ filter: drop-shadow(0 0 7px rgba(255, 255, 255, .6)); }
 
 .gbtn.icon{ width: 44px; padding: 0; border-radius: 50%; }
 .gbtn.icon.small{ width: 38px; min-height: 38px; }
