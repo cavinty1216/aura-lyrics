@@ -1154,9 +1154,12 @@
   }
   function openModal() {
     UI.modal = true;
+    if (UI.drawer) closeDrawer(true);
     modal.hidden = false;
     body.classList.add('modal-open');
     clearTimeout(idleTimer);
+    clearTimeout(toastTimer);
+    toastEl.classList.remove('show');
     updateAudioLabel();
     setTimeout(() => { try { qTrack.focus({ preventScroll: true }); } catch (e) { /* */ } }, 60);
   }
